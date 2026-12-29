@@ -38,7 +38,7 @@ function updateCache(userId: string, next: ProgressState) {
 function normalize(item: UserLessonProgress): UserLessonProgress {
   if (!item.assessment) return item;
   const assessment = item.assessment;
-  return { ...item, assessment: { ...assessment, fluency: assessment.fluency ?? assessment.accuracy, readingLevel: assessment.readingLevel ?? "Level 3", transcript: assessment.transcript ?? "", errors: assessment.errors ?? [], recommendations: assessment.recommendations ?? ["Keep reading aloud every day and try a slightly longer passage next."], source: assessment.source ?? "manual" } };
+  return { ...item, assessment: { ...assessment, transcript: assessment.transcript ?? "", errors: assessment.errors ?? [], recommendations: assessment.recommendations ?? ["Keep reading aloud every day and try a slightly longer passage next."], source: assessment.source ?? "manual" } };
 }
 
 export function useUserLessonProgress(userId?: string | null) {
@@ -147,6 +147,7 @@ export async function startUserLesson(userId: string | null | undefined, lessonI
 export async function completeUserLesson(userId: string | null | undefined, lesson: Lesson, secondsRead: number, metrics?: ReadingMetrics, kind: Assessment["kind"] = "lesson") {
   if (!userId) return null;
   const measured = metrics ?? analyzeLesson(lesson, "", secondsRead, "manual");
+  if (measured.wcpm === null || !measured.spokenWords) return null;
   const skippedWords = measured.errors.filter((error) => error.type === "skipped").length;
   const progressPercent = measured.expectedWords ? Math.round(((measured.expectedWords - skippedWords) / measured.expectedWords) * 100) : 0;
   const completed = progressPercent === 100;
@@ -154,7 +155,7 @@ export async function completeUserLesson(userId: string | null | undefined, less
   const existing = loadUserLessonProgress(userId).items.find((item) => item.lessonId === lesson.id);
   const attemptCollection = collection(db, "users", userId, "assessmentAttempts");
   const attemptRef = doc(attemptCollection);
-  const assessment: Assessment = { id: `a-${attemptRef.id}`, lessonId: lesson.id, lesson: lesson.title, date: new Date(attemptedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }), duration: `${Math.floor(secondsRead / 60)}m ${secondsRead % 60}s`, wordsRead: measured.spokenWords, overall: measured.accuracy, accuracy: measured.accuracy, wcpm: measured.wcpm, pronunciation: measured.pronunciation, fluency: measured.fluency, readingLevel: measured.readingLevel, transcript: measured.transcript, errors: measured.errors, recommendations: measured.recommendations, source: measured.source, kind };
+  const assessment: Assessment = { id: `a-${attemptRef.id}`, lessonId: lesson.id, lesson: lesson.title, date: new Date(attemptedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }), duration: `${Math.floor(secondsRead / 60)}m ${secondsRead % 60}s`, wordsRead: measured.spokenWords, overall: measured.accuracy, accuracy: measured.accuracy, wcpm: measured.wcpm, pronunciation: null, transcript: measured.transcript, errors: measured.errors, recommendations: measured.recommendations, source: measured.source, kind };
   const startedAt = existing?.startedAt ?? attemptedAt;
   const progress: UserLessonProgress = { lessonId: lesson.id, progress: progressPercent, status: completed ? "Completed" : "In Progress", startedAt, ...(completed ? { completedAt: attemptedAt } : {}), secondsRead, assessment, audioStored: false };
   replaceCachedProgress(userId, progress);

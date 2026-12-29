@@ -1,3 +1,4 @@
+import { useAudioRecorder } from "../useAudioRecorder";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, CheckCircle2, Mic, Square } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -50,27 +51,20 @@ export function ReadingActivityPage() {
   const navigate = useNavigate();
   const { profile, user } = useAuth();
   const studentName = profile?.name || user?.displayName || user?.email?.split("@")[0] || "Reader";
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const audio = useAudioRecorder();
+  const recording = audio.phase === "recording";
+  const requesting = audio.phase === "requesting" || audio.phase === "stopping";
+  const recorded = Boolean(audio.clip);
+  const audioUrl = audio.clip?.url ?? "";
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [requesting, setRequesting] = useState(false);
-  const [recorded, setRecorded] = useState(false);
-  const [audioUrl, setAudioUrl] = useState("");
   const [transcript, setTranscript] = useState("");
   const [recognitionStatus, setRecognitionStatus] = useState<"idle" | "listening" | "processing" | "ready" | "unavailable">("idle");
-  const [error, setError] = useState("");
+  const [activityError, setError] = useState("");
+  const error = audio.error || activityError;
   const [result, setResult] = useState<ReadingProgress | null>(null);
   const [saved, setSaved] = useState(true);
 
   useEffect(() => () => {
-    if (recorderRef.current?.state === "recording") {
-      recorderRef.current.onstop = null;
-      recorderRef.current.stop();
-    }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     if (recognitionRef.current) {
       recognitionRef.current.onresult = null;
       recognitionRef.current.onerror = null;
@@ -86,83 +80,44 @@ export function ReadingActivityPage() {
     setError("");
     setTranscript("");
     setResult(null);
-    setRecorded(false);
     setRecognitionStatus("idle");
-    setRequesting(true);
-    setAudioUrl("");
-    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-    audioUrlRef.current = null;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Audio recording is not supported in this browser. Try the latest version of Chrome or Edge.");
-      setRequesting(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const chunks: BlobPart[] = [];
-      const recorder = new MediaRecorder(stream);
-      recorderRef.current = recorder;
-      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-        if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = URL.createObjectURL(blob);
-        setAudioUrl(audioUrlRef.current);
-        setRecorded(blob.size > 0);
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        if (blob.size === 0) setError("No audio was captured. Please try recording again.");
-      };
-      recorder.onerror = () => setError("The recording stopped unexpectedly. Please try again.");
-      recorder.start();
-      setRecording(true);
-      setRequesting(false);
-      const Recognition = (window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition;
-      if (!Recognition) {
-        setRecognitionStatus("unavailable");
-      } else {
-        try {
-          const recognition = new Recognition();
-          recognitionRef.current = recognition;
-          recognition.continuous = true;
-          recognition.interimResults = false;
-          recognition.lang = "en-US";
-          recognition.onresult = (event) => {
-            const parts: string[] = [];
-            for (let index = 0; index < event.results.length; index += 1) {
-              const result = event.results[index];
-              const alternative = result?.[0];
-              if (result?.isFinal && alternative?.transcript) parts.push(alternative.transcript.trim());
-            }
-            setTranscript(parts.join(" "));
-          };
-          recognition.onerror = () => {
-            setRecognitionStatus("unavailable");
-            setError("Speech-to-text is unavailable in this browser or microphone session. Your recording is still available to play back.");
-          };
-          recognition.onend = () => setRecognitionStatus((status) => status === "unavailable" ? status : "ready");
-          recognition.start();
-          setRecognitionStatus("listening");
-        } catch {
+    if (!await audio.start()) return;
+    const Recognition = (window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition;
+    if (!Recognition) {
+      setRecognitionStatus("unavailable");
+    } else {
+      try {
+        const recognition = new Recognition();
+        recognitionRef.current = recognition;
+        recognition.continuous = true;
+        recognition.interimResults = false;
+        recognition.lang = "en-US";
+        recognition.onresult = (event) => {
+          const parts: string[] = [];
+          for (let index = 0; index < event.results.length; index += 1) {
+            const result = event.results[index];
+            const alternative = result?.[0];
+            if (result?.isFinal && alternative?.transcript) parts.push(alternative.transcript.trim());
+          }
+          setTranscript(parts.join(" "));
+        };
+        recognition.onerror = () => {
           setRecognitionStatus("unavailable");
-          setError("Speech-to-text could not start. Your recording can still be played back, but no accuracy score will be calculated.");
-        }
+          setError("Speech-to-text is unavailable in this browser or microphone session. Your recording is still available to play back.");
+        };
+        recognition.onend = () => setRecognitionStatus((status) => status === "unavailable" ? status : "ready");
+        recognition.start();
+        setRecognitionStatus("listening");
+      } catch {
+        setRecognitionStatus("unavailable");
+        setError("Speech-to-text could not start. Your recording can still be played back, but no accuracy score will be calculated.");
       }
-    } catch (reason) {
-      setRequesting(false);
-      const denied = reason instanceof DOMException && (reason.name === "NotAllowedError" || reason.name === "PermissionDeniedError");
-      setError(denied ? "Microphone permission was denied. Allow microphone access in your browser settings and try again." : "Could not access the microphone. Check that it is connected and try again.");
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
     }
   }
 
   function stopRecording() {
-    if (!recorderRef.current || recorderRef.current.state !== "recording") return;
-    setRecording(false);
+    audio.stop();
     setRecognitionStatus((status) => status === "listening" ? "processing" : status);
-    recorderRef.current.stop();
     try { recognitionRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
   }
 

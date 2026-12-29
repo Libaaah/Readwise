@@ -22,7 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
-import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -42,7 +42,6 @@ import {
   Badge,
   Button,
   Card,
-  CircularProgress,
   EmptyState,
   Input,
   LessonCard,
@@ -58,12 +57,16 @@ import {
 } from "./components/ui";
 import { assessments, assignments, classPerformance, currentStudent, lessons, monthlyActivity, recentActivity, students, trendData } from "./data/mockData";
 import type { NavItem } from "./types";
+import { routeForRole, useAuth } from "./auth";
+import { AlphabetLesson } from "./components/AlphabetLesson";
+import { InitialAssessment } from "./components/InitialAssessment";
 
 const studentNav: NavItem[] = [
   { label: "Dashboard", path: "/student/dashboard", icon: Home },
+  { label: "Initial Assessment", path: "/student/initial-assessment", icon: Target },
   { label: "My Lessons", path: "/student/lessons", icon: BookOpen },
   { label: "Reading Activity", path: "/student/reading/brave-explorer", icon: Mic },
-  { label: "Basic Result", path: "/student/assessment/a-104", icon: Star },
+  { label: "Reading results", path: "/student/assessment/a-104", icon: Star },
 ];
 
 const teacherNav: NavItem[] = [
@@ -82,16 +85,42 @@ export default function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
-      <Route path="/student/dashboard" element={<Shell nav={studentNav} user={{ name: "Anaya Rao", role: "Student" }} subtitle="Grade 4 - Level 3"><StudentDashboard /></Shell>} />
+      <Route element={<StudentAccess />}>
+        <Route path="/student/alphabet" element={<AlphabetLesson />} />
+        <Route path="/student/dashboard" element={<StudentHome />} />
+        <Route path="/student/initial-assessment/*" element={<InitialAssessment />} />
+      </Route>
       <Route path="/student/lessons" element={<Shell nav={studentNav} user={{ name: "Anaya Rao", role: "Student" }} subtitle="Grade 4 - Level 3"><LessonsPage /></Shell>} />
       <Route path="/student/reading/:lessonId" element={<Shell nav={studentNav} user={{ name: "Anaya Rao", role: "Student" }} subtitle="Grade 4 - Level 3"><ReadingPage /></Shell>} />
-      <Route path="/student/assessment/:assessmentId" element={<Shell nav={studentNav} user={{ name: "Anaya Rao", role: "Student" }} subtitle="Grade 4 - Level 3"><AssessmentPage /></Shell>} />
+      <Route path="/student/assessment/:assessmentId" element={<Shell nav={studentNav} user={{ name: "Anaya Rao", role: "Student" }} subtitle="Reading results"><SavedAssessmentPage /></Shell>} />
       <Route path="/teacher/dashboard" element={<Shell nav={teacherNav} user={{ name: "Ms. Sarah", role: "Teacher" }} subtitle="Grade 4 Reading"><TeacherDashboard /></Shell>} />
       <Route path="/teacher/students/:studentId" element={<Shell nav={teacherNav} user={{ name: "Ms. Sarah", role: "Teacher" }} subtitle="Grade 4 Reading"><StudentPerformance /></Shell>} />
       <Route path="/parent/dashboard" element={<Shell nav={parentNav} user={{ name: "Priya Rao", role: "Parent" }} subtitle="Anaya's reading progress"><ParentDashboard /></Shell>} />
       <Route path="*" element={<Navigate to="/student/dashboard" replace />} />
     </Routes>
   );
+}
+
+const demoMode = import.meta.env.DEV && !import.meta.env.VITE_FIREBASE_API_KEY;
+
+function StudentAccess() {
+  const { profile, loading } = useAuth();
+  if (loading) return <p role="status" className="p-6">Loading your profile...</p>;
+  if (!profile && !demoMode) return <Navigate to="/login" replace />;
+  if (profile && profile.role !== "student") {
+    return <Navigate to={profile.role === "admin" ? "/login" : routeForRole(profile.role)} replace />;
+  }
+  return <Outlet />;
+}
+
+function StudentHome() {
+  const { profile } = useAuth();
+  if (profile?.startWithAlphabet && !profile.initialAssessmentCompleted) {
+    return <Navigate to="/student/alphabet" replace />;
+  }
+  return profile?.initialAssessmentCompleted
+    ? <Shell nav={studentNav} user={{ name: profile.name, role: "Student" }} subtitle="Student"><StudentDashboard /></Shell>
+    : <Navigate to="/student/initial-assessment" replace />;
 }
 
 function Shell({ nav, user, subtitle, children }: { nav: NavItem[]; user: { name: string; role: string }; subtitle: string; children: React.ReactNode }) {
@@ -140,13 +169,30 @@ function Login() {
   const [role, setRole] = useState("Student");
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  function submit(event: FormEvent) {
+  const { isConfigured, signIn } = useAuth();
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
     if (!values.email.includes("@")) next.email = "Enter a valid email address.";
     if (values.password.length < 6) next.password = "Password must be at least 6 characters.";
     setErrors(next);
-    if (!Object.keys(next).length) navigate(role === "Teacher" ? "/teacher/dashboard" : role === "Parent" ? "/parent/dashboard" : "/student/dashboard");
+    if (Object.keys(next).length || busy) return;
+    const selectedRole = role === "Teacher" ? "teacher" : role === "Parent" ? "parent" : "student";
+    if (!isConfigured) {
+      if (demoMode) navigate(routeForRole(selectedRole));
+      else setErrors({ account: "Firebase configuration is missing." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const accountRole = await signIn(values.email, values.password);
+      navigate(routeForRole(accountRole), { replace: true });
+    } catch {
+      setErrors({ account: "Could not sign in. Check your details and try again." });
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_.95fr]">
@@ -176,12 +222,13 @@ function Login() {
               <button type="button" className="font-semibold text-primary">Forgot password?</button>
             </div>
           </div>
-          <Button className="w-full" type="submit">Sign In</Button>
+          {errors.account && <p role="alert" className="text-sm text-danger">{errors.account}</p>}
+          <Button loading={busy} className="w-full" type="submit">Sign In</Button>
           <div className="grid gap-3 sm:grid-cols-2">
             <Button type="button" variant="outline">Google</Button>
             <Button type="button" variant="outline">Microsoft</Button>
           </div>
-          <p className="text-center text-sm text-muted">New to READWISE? <a className="font-bold text-primary" href="/signup">Create a demo account</a></p>
+          <p className="text-center text-sm text-muted">New to READWISE? <a className="font-bold text-primary" href="/signup">Create an account</a></p>
         </form>
       </main>
     </div>
@@ -194,7 +241,9 @@ function Signup() {
   const [accepted, setAccepted] = useState(false);
   const [values, setValues] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  function submit(event: FormEvent) {
+  const { isConfigured, signUp } = useAuth();
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
     if (values.name.trim().length < 2) next.name = "Enter your full name.";
@@ -203,7 +252,22 @@ function Signup() {
     if (values.password !== values.confirm) next.confirm = "Passwords must match.";
     if (!accepted) next.terms = "Accept the terms to continue.";
     setErrors(next);
-    if (!Object.keys(next).length) navigate(role === "Teacher" ? "/teacher/dashboard" : "/student/dashboard");
+    if (Object.keys(next).length || busy) return;
+    const selectedRole = role === "Teacher" ? "teacher" : role === "Parent" ? "parent" : "student";
+    if (!isConfigured) {
+      if (demoMode) navigate(routeForRole(selectedRole));
+      else setErrors({ account: "Firebase configuration is missing." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const accountRole = await signUp({ name: values.name.trim(), email: values.email, password: values.password, role: selectedRole });
+      navigate(routeForRole(accountRole), { replace: true });
+    } catch {
+      setErrors({ account: "Could not create your account. Check your details and try again." });
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_.95fr]">
@@ -232,7 +296,8 @@ function Signup() {
             I agree to the terms and privacy policy.
           </label>
           {errors.terms ? <div className="text-xs font-medium text-danger">{errors.terms}</div> : null}
-          <Button className="w-full" type="submit">Create Account</Button>
+          {errors.account && <p role="alert" className="text-sm text-danger">{errors.account}</p>}
+          <Button loading={busy} className="w-full" type="submit">Create Account</Button>
           <div className="grid gap-3 sm:grid-cols-2"><Button type="button" variant="outline">Google</Button><Button type="button" variant="outline">Microsoft</Button></div>
           <p className="text-center text-sm text-muted">Already have an account? <a className="font-bold text-primary" href="/login">Log in</a></p>
         </form>
@@ -352,38 +417,11 @@ function ReadingPage() {
   );
 }
 
-function AssessmentPage() {
-  const assessment = assessments[0];
-  return (
-    <div className="space-y-6">
-      <PageTitle title="Great job, Anaya!" subtitle="Your basic reading result is ready for the Semester 1 prototype." />
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card><CircularProgress value={assessment.overall} label="Overall Score" /></Card>
-        <Card><CircularProgress value={assessment.accuracy} label="Accuracy" color="#32A66A" /></Card>
-        <Card><CircularProgress value={Math.round((assessment.wcpm / 140) * 100)} label={`${assessment.wcpm} WCPM`} color="#6C4CE8" /></Card>
-        <Card><CircularProgress value={assessment.pronunciation} label="Pronunciation" color="#F5A623" /></Card>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Card>
-          <SectionTitle title="Previous Result vs Today's Result" />
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={[{ name: "Previous", accuracy: 89, wcpm: 112 }, { name: "Today", accuracy: assessment.accuracy, wcpm: assessment.wcpm }]}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E4E7F0" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Bar dataKey="accuracy" fill="#4169F5" radius={8} /><Bar dataKey="wcpm" fill="#32A66A" radius={8} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-        <Card className="space-y-3">
-          <h2 className="text-xl font-bold">Assessment Summary</h2>
-          {["Lesson", assessment.lesson, "Date", assessment.date, "Reading duration", assessment.duration, "Words read", String(assessment.wordsRead)].map((item, index) => index % 2 === 0 ? <div key={item} className="pt-2 text-xs font-bold uppercase text-muted">{item}</div> : <div key={item} className="text-base font-semibold text-text">{item}</div>)}
-        </Card>
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Feedback title="What You Did Well" tone="green" items={["Strong reading accuracy across familiar words.", "Good reading pace with steady WCPM growth.", "Clear expression in the final paragraph."]} />
-        <Feedback title="What to Improve" tone="orange" items={["Practice difficult words before recording.", "Pause at commas to improve fluency.", "Slow slightly on longer science words."]} />
-      </div>
-      <div className="flex flex-wrap gap-3"><LinkButton to="/student/lessons">Continue Learning</LinkButton><Button variant="outline" disabled>Detailed analytics in Semester 2</Button></div>
-    </div>
-  );
+function SavedAssessmentPage() {
+  return <Card className="space-y-4">
+    <PageTitle title="Reading results" subtitle="No saved result is available here. You can see your results immediately after submitting an initial assessment." />
+    <LinkButton to="/student/initial-assessment">Open assessment</LinkButton>
+  </Card>;
 }
 
 function ProgressPage() {
@@ -509,10 +547,6 @@ function TrendChart({ title, dataKey, color, type = "line", source = trendData }
   return (
     <Card><SectionTitle title={title} /><ResponsiveContainer width="100%" height={260}>{type === "bar" ? <BarChart data={source}><CartesianGrid stroke="#E4E7F0" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Bar dataKey={dataKey} fill={color} radius={8} /></BarChart> : <ReLineChart data={source}><CartesianGrid stroke="#E4E7F0" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Line dataKey={dataKey} stroke={color} strokeWidth={3} dot={{ r: 4 }} /></ReLineChart>}</ResponsiveContainer></Card>
   );
-}
-
-function Feedback({ title, items, tone }: { title: string; items: string[]; tone: "green" | "orange" }) {
-  return <Card><SectionTitle title={title} /><div className="space-y-3">{items.map((item) => <div key={item} className="flex gap-3 rounded-xl bg-[#F8F9FD] p-4 text-sm font-medium text-muted"><CheckCircle2 className={`mt-0.5 h-4 w-4 ${tone === "green" ? "text-success" : "text-warning"}`} />{item}</div>)}</div></Card>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {

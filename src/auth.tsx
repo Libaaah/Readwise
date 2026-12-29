@@ -10,10 +10,12 @@ import {
 } from "firebase/auth";
 import { collection, doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { auth, db, googleProvider, isFirebaseConfigured } from "./firebase";
+import { getFirebaseAuth, db, googleProvider, isFirebaseConfigured } from "./firebase";
 import type { Role } from "./types";
 
 type AuthProfile = {
+  initialAssessmentCompleted?: boolean;
+  startWithAlphabet?: boolean;
   name: string;
   role: Role;
   studentEmail?: string;
@@ -36,6 +38,7 @@ type AuthContextValue = {
   signUp: (input: SignupInput) => Promise<Role>;
   signInWithGoogle: (role?: Role) => Promise<Role>;
   resetPassword: (email: string) => Promise<void>;
+  setAlphabetPreference: (enabled: boolean) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -158,6 +161,8 @@ function loadProfile(user: User): Promise<AuthProfile | null> {
       resolve({
         name: data.name,
         role: data.role,
+        startWithAlphabet: data.startWithAlphabet === true,
+        initialAssessmentCompleted: data.initialAssessmentCompleted === true,
         ...(typeof data.studentEmail === "string" ? { studentEmail: data.studentEmail } : {}),
       });
     }).catch((error: unknown) => {
@@ -177,7 +182,7 @@ async function syncAccountDocuments(user: User, profile: AuthProfile) {
     ...(profile.role === "parent" && profile.studentEmail
       ? { studentEmail: profile.studentEmail.trim().toLowerCase() }
       : {}),
-  });
+  }, { merge: true });
   if (profile.role === "student" && normalizedEmail) {
     await setDoc(doc(db, "studentDirectory", normalizedEmail), {
       uid: user.uid,
@@ -194,7 +199,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileRequest = useRef(0);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+    if (!isFirebaseConfigured) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(getFirebaseAuth(), (nextUser) => {
       const requestId = ++profileRequest.current;
       setUser(nextUser);
       if (!nextUser) {
@@ -221,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     async function signIn(email: string, password: string, studentEmail?: string) {
-      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
       const remoteProfile = await loadProfile(credential.user);
       if (!remoteProfile) {
         throw Object.assign(new Error("No valid Firebase role profile exists for this account."), { code: "profile/missing" });
@@ -229,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextProfile = remoteProfile.role === "parent" && studentEmail
         ? { ...remoteProfile, studentEmail: studentEmail.trim().toLowerCase() }
         : remoteProfile;
-      if (auth.currentUser?.uid === credential.user.uid) {
+      if (getFirebaseAuth().currentUser?.uid === credential.user.uid) {
         profileRequest.current += 1;
         setUser(credential.user);
         setProfile(nextProfile);
@@ -240,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function signUp(input: SignupInput) {
-      const credential = await createUserWithEmailAndPassword(auth, input.email, input.password);
+      const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), input.email, input.password);
       await updateProfile(credential.user, { displayName: input.name });
       const nextProfile = {
         name: input.name,
@@ -250,15 +259,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profileRequest.current += 1;
       await syncAccountDocuments(credential.user, nextProfile);
       profileRequest.current += 1;
-      await firebaseSignOut(auth);
-      setUser(null);
-      setProfile(null);
+      setUser(credential.user);
+      setProfile(nextProfile);
       setLoading(false);
       return nextProfile.role;
     }
 
     async function socialSignIn(provider: typeof googleProvider, role?: Role) {
-      const credential = await signInWithPopup(auth, provider);
+      const credential = await signInWithPopup(getFirebaseAuth(), provider);
       const existingProfile = await loadProfile(credential.user);
       if (!existingProfile && !role) {
         throw Object.assign(new Error("No valid Firebase role profile exists for this account."), { code: "profile/missing" });
@@ -267,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: credential.user.displayName || credential.user.email?.split("@")[0] || "Readwise User",
         role: role!,
       };
-      if (auth.currentUser?.uid === credential.user.uid) {
+      if (getFirebaseAuth().currentUser?.uid === credential.user.uid) {
         profileRequest.current += 1;
         setUser(credential.user);
         setProfile(nextProfile);
@@ -285,8 +293,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signInWithGoogle: (role?: Role) => socialSignIn(googleProvider, role),
-      resetPassword: (email: string) => sendPasswordResetEmail(auth, email),
-      signOut: () => firebaseSignOut(auth),
+      resetPassword: (email: string) => sendPasswordResetEmail(getFirebaseAuth(), email),
+      async setAlphabetPreference(enabled) {
+        if (!user || profile?.role !== "student" || profile.initialAssessmentCompleted) return;
+        if (Boolean(profile.startWithAlphabet) === enabled) return;
+        await setDoc(doc(db, "accountProfiles", user.uid), { startWithAlphabet: enabled }, { merge: true });
+        if (getFirebaseAuth().currentUser?.uid === user.uid) {
+          setProfile(current => current && { ...current, startWithAlphabet: enabled });
+        }
+      },
+      signOut: () => firebaseSignOut(getFirebaseAuth()),
     };
   }, [loading, profile, user]);
 

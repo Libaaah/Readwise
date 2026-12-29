@@ -33,7 +33,14 @@ export type Assessment = {
   overall: number;
   accuracy: number;
   wcpm: number;
-  pronunciation: number;
+  pronunciation: number | null;
+  kind?: "lesson" | "initial";
+  fluency?: number | null;
+  readingLevel?: string | null;
+  transcript?: string;
+  errors?: ReadingError[];
+  recommendations?: string[];
+  source?: ReadingMetrics["source"];
 };
 
 export type Student = {
@@ -58,4 +65,24 @@ export type Assignment = {
   dueDate: string;
   completion: number;
   status: "Active" | "Draft" | "Due Soon";
+};
+
+export type ReadingError =
+  | { type: "substituted"; expected: string; heard: string }
+  | { type: "skipped"; expected: string }
+  | { type: "inserted" | "repeated"; heard: string };
+
+export type Alignment = ReadingError | { type: "correct"; expected: string; heard: string };
+export type ReadingMetrics = {
+  expectedWords: number;
+  spokenWords: number;
+  matchedWords: number;
+  accuracy: number;
+  wordErrorRate: number;
+  wcpm: number | null;
+  errors: ReadingError[];
+  alignment: Alignment[];
+  transcript: string;
+  recommendations: string[];
+  source: "manual" | "whisper" | "browser";
 };

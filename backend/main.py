@@ -43,9 +43,14 @@ async def transcribe(file: UploadFile = File(...)):
         temporary.write(content)
         temporary_path = temporary.name
     try:
-        segments, info = whisper_model().transcribe(temporary_path, beam_size=5, vad_filter=True)
+        segments, info = whisper_model().transcribe(temporary_path, beam_size=5, vad_filter=True, word_timestamps=True)
+        segments = list(segments)
         text = " ".join(segment.text.strip() for segment in segments).strip()
-        return {"text": text, "language": info.language}
+        words = [
+            {"word": w.word, "start": w.start, "end": w.end, "probability": w.probability}
+            for segment in segments for w in (segment.words or [])
+        ]
+        return {"text": text, "language": info.language, "words": words}
     finally:
         Path(temporary_path).unlink(missing_ok=True)
 

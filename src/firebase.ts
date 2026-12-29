@@ -14,7 +14,7 @@ const firebaseConfig = {
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
 
 export const firebaseApp = initializeApp(firebaseConfig);
-export const auth = getAuth(firebaseApp);
+export const getFirebaseAuth = () => getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);
 
 export const googleProvider = new GoogleAuthProvider();
