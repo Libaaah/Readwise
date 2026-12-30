@@ -232,18 +232,6 @@ function AuthVisual() {
         <h1 className="mt-4 max-w-xl text-5xl font-extrabold leading-tight tracking-normal">Read Better. Grow Every Day.</h1>
         <p className="mt-5 max-w-lg text-lg leading-8 text-white/75">A focused first-semester prototype for student login, lesson browsing, read-aloud practice, and basic teacher review.</p>
       </div>
-      <div className="relative grid grid-cols-3 gap-4">
-        {[
-          ["Core Screens", "6"],
-          ["MVP Done", "30%"],
-          ["Next Phase", "70%"],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
-            <div className="text-3xl font-extrabold">{value}</div>
-            <div className="mt-1 text-sm text-white/70">{label}</div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -287,7 +275,6 @@ function Login() {
           <div className="lg:hidden"><div className="mb-8 text-2xl font-extrabold text-navy">READWISE</div></div>
           <div>
             <h1 className="text-3xl font-extrabold text-text">Welcome back!</h1>
-            <p className="mt-2 text-muted">Sign in to try the Semester 1 reading-practice prototype.</p>
           </div>
           <div>
             <span className="mb-2 block text-sm font-semibold text-text">Sign in as</span>
