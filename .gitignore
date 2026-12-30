@@ -6,3 +6,5 @@ dist/
 backend/__pycache__/
 vite.config.js
 vite.config.d.ts
+serviceAccountKey.json
+*.pem

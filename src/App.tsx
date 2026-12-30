@@ -1,3 +1,4 @@
+import { getLessons } from "./services/lessonService";
 import {
   Activity,
   BarChart3,
@@ -21,7 +22,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import {
   Area,
@@ -55,11 +56,95 @@ import {
   Tabs,
   Toast,
 } from "./components/ui";
-import { assessments, assignments, classPerformance, currentStudent, lessons, monthlyActivity, recentActivity, students, trendData } from "./data/mockData";
-import type { NavItem } from "./types";
-import { routeForRole, useAuth } from "./auth";
 import { AlphabetLesson } from "./components/AlphabetLesson";
 import { InitialAssessment } from "./components/InitialAssessment";
+import { assessments, assignments, classPerformance, currentStudent, lessons, monthlyActivity, recentActivity, students, trendData } from "./data/mockData";
+import { routeForRole, useAuth, useStudentAccountByEmail, useStudentAccounts } from "./auth";
+import { analyzeLesson } from "./data/readingAnalysis";
+import { transcribeWithWhisper } from "./data/speech";
+import { completeUserLesson, lessonsForUser, loadUserLessonProgress, startUserLesson, useUserAssessmentAttempts, useUserLessonProgress, useUserProgressStatsForUsers, userProgressStats } from "./data/userProgress";
+import type { Lesson, NavItem, ReadingMetrics, Role, Student } from "./types";
+
+type RecognitionAlternative = { transcript: string };
+type RecognitionResult = ArrayLike<RecognitionAlternative> & { isFinal: boolean };
+type RecognitionEvent = { results: ArrayLike<RecognitionResult> };
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: RecognitionEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+type SpeechWindow = Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
+type LegacyNavigator = Navigator & {
+  webkitGetUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, failure: (error: unknown) => void) => void;
+  mozGetUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, failure: (error: unknown) => void) => void;
+};
+
+function requestMicrophone() {
+  const modernRequest = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
+  if (modernRequest) return modernRequest({ audio: true });
+  const legacyRequest = (navigator as LegacyNavigator).webkitGetUserMedia ?? (navigator as LegacyNavigator).mozGetUserMedia;
+  if (legacyRequest) return new Promise<MediaStream>((resolve, reject) => legacyRequest.call(navigator, { audio: true }, resolve, reject));
+  return Promise.reject(new DOMException("Microphone access requires a secure browser context", "SecurityError"));
+}
+
+function microphoneErrorMessage(error: unknown) {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") return "Microphone permission was blocked. Allow microphone access for this site and try again.";
+  if (name === "SecurityError" || (!window.isSecureContext && !["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname))) return "Microphone access requires HTTPS. Open the app at http://localhost:5174 or use an HTTPS URL, not an embedded preview or LAN HTTP address.";
+  return "Could not access the microphone. Check that a microphone is connected and try again.";
+}
+
+function normalizedWord(word: string) {
+  return word.toLocaleLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+}
+
+function spokenWordProgress(referenceWords: string[], text: string) {
+  const heardWords = text.split(/\s+/).map(normalizedWord).filter(Boolean);
+  if (!heardWords.length) return 0;
+
+  const expectedWords = referenceWords.map(normalizedWord);
+  const rows = expectedWords.length + 1;
+  const columns = heardWords.length + 1;
+  const costs = Array.from({ length: rows }, () => Array<number>(columns).fill(0));
+  for (let row = 0; row < rows; row += 1) costs[row][0] = row;
+  for (let column = 0; column < columns; column += 1) costs[0][column] = column;
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      const substitution = expectedWords[row - 1] === heardWords[column - 1] ? 0 : 1;
+      costs[row][column] = Math.min(
+        costs[row - 1][column] + 1,
+        costs[row][column - 1] + 1,
+        costs[row - 1][column - 1] + substitution,
+      );
+    }
+  }
+
+  let row = referenceWords.length;
+  let column = heardWords.length;
+  let lastMatchedWord = 0;
+  while (row > 0 && column > 0) {
+    if (expectedWords[row - 1] === heardWords[column - 1] && costs[row][column] === costs[row - 1][column - 1]) {
+      lastMatchedWord = Math.max(lastMatchedWord, row);
+      row -= 1;
+      column -= 1;
+    } else if (costs[row][column] === costs[row - 1][column - 1] + 1) {
+      row -= 1;
+      column -= 1;
+    } else if (costs[row][column] === costs[row - 1][column] + 1) {
+      row -= 1;
+    } else {
+      column -= 1;
+    }
+  }
+
+  return lastMatchedWord;
+}
 
 const studentNav: NavItem[] = [
   { label: "Dashboard", path: "/student/dashboard", icon: Home },
@@ -344,29 +429,88 @@ function StudentDashboard() {
 }
 
 function LessonsPage() {
+  const { user } = useAuth();
+  useUserLessonProgress(user?.uid);
+
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("All");
   const [category, setCategory] = useState("All");
-  const filtered = lessons.filter((lesson) => {
+  const [firebaseLessons, setFirebaseLessons] = useState<Lesson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadLessons() {
+      try {
+        setLoading(true);
+        setError("");
+        const data = await getLessons("en", 3);
+        setFirebaseLessons(data);
+      } catch (err) {
+        console.error("Lesson loading error:", err);
+        setError("Unable to load lessons. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadLessons();
+  }, []);
+
+  const userLessons = firebaseLessons.length ? firebaseLessons : lessonsForUser(user?.uid);
+  const filtered = userLessons.filter((lesson) => {
     const matchesQuery = `${lesson.title} ${lesson.description}`.toLowerCase().includes(query.toLowerCase());
     const matchesTab = tab === "All" || lesson.status === tab;
     const matchesCategory = category === "All" || lesson.category === category;
     return matchesQuery && matchesTab && matchesCategory;
   });
+
   return (
     <div className="space-y-6">
       <PageTitle title="My Lessons" subtitle="Semester 1 includes lesson browsing, simple filters, and a read-aloud demo flow." />
       <Card className="space-y-4">
         <SearchBar value={query} onChange={setQuery} placeholder="Search lessons" />
         <div className="grid gap-3 md:grid-cols-4">
-          <Select value={category} onChange={(e) => setCategory(e.target.value)}><option>All</option><option>Adventure Story</option><option>Science</option><option>Nature</option><option>Fable</option></Select>
-          <Select><option>All Levels</option><option>Level 2</option><option>Level 3</option><option>Level 4</option></Select>
-          <Select><option>All Difficulty</option><option>Easy</option><option>Medium</option><option>Challenging</option></Select>
-          <Select><option>Any Duration</option><option>Under 6 min</option><option>6-10 min</option></Select>
+          <Select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option>All</option>
+            <option>Adventure Story</option>
+            <option>Science</option>
+            <option>Nature</option>
+            <option>Fable</option>
+          </Select>
+          <Select>
+            <option>All Levels</option>
+            <option>Level 2</option>
+            <option>Level 3</option>
+            <option>Level 4</option>
+          </Select>
+          <Select>
+            <option>All Difficulty</option>
+            <option>Easy</option>
+            <option>Medium</option>
+            <option>Challenging</option>
+          </Select>
+          <Select>
+            <option>Any Duration</option>
+            <option>Under 6 min</option>
+            <option>6-10 min</option>
+          </Select>
         </div>
         <Tabs tabs={["All", "In Progress", "Completed", "Not Started"]} active={tab} onChange={setTab} />
       </Card>
-      {filtered.length ? <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{filtered.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} />)}</div> : <EmptyState title="No lessons found" body="Try changing the search or filters to see more reading options." />}
+      {loading ? (
+        <p>Loading lessons...</p>
+      ) : error ? (
+        <p className="text-red-500">{error}</p>
+      ) : filtered.length ? (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((lesson) => (
+            <LessonCard key={lesson.id} lesson={lesson} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="No lessons found" body="Try changing the search or filters to see more reading options." />
+      )}
     </div>
   );
 }

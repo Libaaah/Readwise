@@ -1,0 +1,689 @@
+{
+  "datasetName": "ReadWise English Reading Dataset",
+  "datasetVersion": "1.0",
+  "language": "en",
+  "languageName": "English",
+  "levels": [
+    {
+      "level": 1,
+      "levelName": "Beginner",
+      "contentType": "letters_and_words",
+      "lessonCount": 5
+    },
+    {
+      "level": 2,
+      "levelName": "Intermediate",
+      "contentType": "sentences",
+      "lessonCount": 5
+    },
+    {
+      "level": 3,
+      "levelName": "Advanced",
+      "contentType": "paragraph",
+      "lessonCount": 5
+    }
+  ],
+  "lessonCount": 15,
+  "lessons": [
+    {
+      "id": "EN_L1_001",
+      "language": "en",
+      "level": 1,
+      "levelName": "Beginner",
+      "title": "Letters A to E",
+      "contentType": "letters_and_words",
+      "description": "Recognise five letters and read familiar example words.",
+      "items": [
+        {
+          "letter": "A",
+          "soundHint": "short a, as in apple",
+          "exampleWords": [
+            "apple",
+            "ant",
+            "axe"
+          ]
+        },
+        {
+          "letter": "B",
+          "soundHint": "b, as in ball",
+          "exampleWords": [
+            "ball",
+            "bat",
+            "bag"
+          ]
+        },
+        {
+          "letter": "C",
+          "soundHint": "hard c, as in cat",
+          "exampleWords": [
+            "cat",
+            "cup",
+            "cap"
+          ]
+        },
+        {
+          "letter": "D",
+          "soundHint": "d, as in dog",
+          "exampleWords": [
+            "dog",
+            "duck",
+            "dot"
+          ]
+        },
+        {
+          "letter": "E",
+          "soundHint": "short e, as in egg",
+          "exampleWords": [
+            "egg",
+            "hen",
+            "bed"
+          ]
+        }
+      ],
+      "practiceWords": [
+        "apple",
+        "ball",
+        "cat",
+        "dog",
+        "egg"
+      ],
+      "activity": {
+        "type": "read_aloud",
+        "instruction": "Say each letter, then read its example words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L1_002",
+      "language": "en",
+      "level": 1,
+      "levelName": "Beginner",
+      "title": "Letters F to J",
+      "contentType": "letters_and_words",
+      "description": "Recognise letters F to J and practise simple words.",
+      "items": [
+        {
+          "letter": "F",
+          "soundHint": "f, as in fish",
+          "exampleWords": [
+            "fish",
+            "fan",
+            "fox"
+          ]
+        },
+        {
+          "letter": "G",
+          "soundHint": "hard g, as in goat",
+          "exampleWords": [
+            "goat",
+            "gum",
+            "gap"
+          ]
+        },
+        {
+          "letter": "H",
+          "soundHint": "h, as in hat",
+          "exampleWords": [
+            "hat",
+            "hen",
+            "hop"
+          ]
+        },
+        {
+          "letter": "I",
+          "soundHint": "short i, as in ink",
+          "exampleWords": [
+            "ink",
+            "igloo",
+            "sit"
+          ]
+        },
+        {
+          "letter": "J",
+          "soundHint": "j, as in jam",
+          "exampleWords": [
+            "jam",
+            "jug",
+            "jet"
+          ]
+        }
+      ],
+      "practiceWords": [
+        "fish",
+        "goat",
+        "hat",
+        "ink",
+        "jam"
+      ],
+      "activity": {
+        "type": "read_aloud",
+        "instruction": "Say each letter, then read its example words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L1_003",
+      "language": "en",
+      "level": 1,
+      "levelName": "Beginner",
+      "title": "Letters K to O",
+      "contentType": "letters_and_words",
+      "description": "Practise five more letters using familiar words.",
+      "items": [
+        {
+          "letter": "K",
+          "soundHint": "k, as in kite",
+          "exampleWords": [
+            "kite",
+            "key",
+            "kit"
+          ]
+        },
+        {
+          "letter": "L",
+          "soundHint": "l, as in leaf",
+          "exampleWords": [
+            "leaf",
+            "leg",
+            "lip"
+          ]
+        },
+        {
+          "letter": "M",
+          "soundHint": "m, as in moon",
+          "exampleWords": [
+            "moon",
+            "map",
+            "mat"
+          ]
+        },
+        {
+          "letter": "N",
+          "soundHint": "n, as in nest",
+          "exampleWords": [
+            "nest",
+            "net",
+            "nut"
+          ]
+        },
+        {
+          "letter": "O",
+          "soundHint": "short o, as in orange",
+          "exampleWords": [
+            "orange",
+            "ox",
+            "pot"
+          ]
+        }
+      ],
+      "practiceWords": [
+        "kite",
+        "leaf",
+        "moon",
+        "nest",
+        "orange"
+      ],
+      "activity": {
+        "type": "read_aloud",
+        "instruction": "Say each letter, then read its example words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L1_004",
+      "language": "en",
+      "level": 1,
+      "levelName": "Beginner",
+      "title": "Letters P to T",
+      "contentType": "letters_and_words",
+      "description": "Read letters P to T and practise their example words.",
+      "items": [
+        {
+          "letter": "P",
+          "soundHint": "p, as in pen",
+          "exampleWords": [
+            "pen",
+            "pig",
+            "pot"
+          ]
+        },
+        {
+          "letter": "Q",
+          "soundHint": "qu, as in queen",
+          "exampleWords": [
+            "queen",
+            "quiz",
+            "quilt"
+          ]
+        },
+        {
+          "letter": "R",
+          "soundHint": "r, as in rain",
+          "exampleWords": [
+            "rain",
+            "rat",
+            "red"
+          ]
+        },
+        {
+          "letter": "S",
+          "soundHint": "s, as in sun",
+          "exampleWords": [
+            "sun",
+            "sit",
+            "sock"
+          ]
+        },
+        {
+          "letter": "T",
+          "soundHint": "t, as in tap",
+          "exampleWords": [
+            "tap",
+            "top",
+            "ten"
+          ]
+        }
+      ],
+      "practiceWords": [
+        "pen",
+        "queen",
+        "rain",
+        "sun",
+        "tap"
+      ],
+      "activity": {
+        "type": "read_aloud",
+        "instruction": "Say each letter, then read its example words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L1_005",
+      "language": "en",
+      "level": 1,
+      "levelName": "Beginner",
+      "title": "Letters U to Z",
+      "contentType": "letters_and_words",
+      "description": "Complete the alphabet with letters U to Z.",
+      "items": [
+        {
+          "letter": "U",
+          "soundHint": "short u, as in umbrella",
+          "exampleWords": [
+            "umbrella",
+            "up",
+            "under"
+          ]
+        },
+        {
+          "letter": "V",
+          "soundHint": "v, as in van",
+          "exampleWords": [
+            "van",
+            "vet",
+            "vest"
+          ]
+        },
+        {
+          "letter": "W",
+          "soundHint": "w, as in web",
+          "exampleWords": [
+            "web",
+            "wig",
+            "win"
+          ]
+        },
+        {
+          "letter": "X",
+          "soundHint": "x, as in box (ending sound)",
+          "exampleWords": [
+            "box",
+            "fox",
+            "six"
+          ]
+        },
+        {
+          "letter": "Y",
+          "soundHint": "y, as in yak",
+          "exampleWords": [
+            "yak",
+            "yes",
+            "yam"
+          ]
+        },
+        {
+          "letter": "Z",
+          "soundHint": "z, as in zip",
+          "exampleWords": [
+            "zip",
+            "zoo",
+            "zero"
+          ]
+        }
+      ],
+      "practiceWords": [
+        "umbrella",
+        "van",
+        "web",
+        "box",
+        "yak",
+        "zoo"
+      ],
+      "activity": {
+        "type": "read_aloud",
+        "instruction": "Say each letter, then read its example words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L2_001",
+      "language": "en",
+      "level": 2,
+      "levelName": "Intermediate",
+      "title": "Short Everyday Sentences",
+      "contentType": "sentences",
+      "description": "Read each complete sentence clearly and at a comfortable pace.",
+      "sentences": [
+        "I see a red ball.",
+        "The sun is hot.",
+        "This is my bag.",
+        "A cat can run.",
+        "We like milk."
+      ],
+      "activity": {
+        "type": "sentence_reading",
+        "instruction": "Read each sentence aloud. Pause briefly at the full stop."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L2_002",
+      "language": "en",
+      "level": 2,
+      "levelName": "Intermediate",
+      "title": "People and Family",
+      "contentType": "sentences",
+      "description": "Read each complete sentence clearly and at a comfortable pace.",
+      "sentences": [
+        "My mother is kind.",
+        "Ravi has a little sister.",
+        "The children play together.",
+        "Grandfather tells us a story.",
+        "We eat dinner at home."
+      ],
+      "activity": {
+        "type": "sentence_reading",
+        "instruction": "Read each sentence aloud. Pause briefly at the full stop."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L2_003",
+      "language": "en",
+      "level": 2,
+      "levelName": "Intermediate",
+      "title": "Animals Around Us",
+      "contentType": "sentences",
+      "description": "Read each complete sentence clearly and at a comfortable pace.",
+      "sentences": [
+        "The dog guards the house.",
+        "A bird sits on the tree.",
+        "The cow eats green grass.",
+        "Fish live in water.",
+        "The rabbit has long ears."
+      ],
+      "activity": {
+        "type": "sentence_reading",
+        "instruction": "Read each sentence aloud. Pause briefly at the full stop."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L2_004",
+      "language": "en",
+      "level": 2,
+      "levelName": "Intermediate",
+      "title": "At School",
+      "contentType": "sentences",
+      "description": "Read each complete sentence clearly and at a comfortable pace.",
+      "sentences": [
+        "Our school has a big playground.",
+        "The teacher reads a story.",
+        "I keep my books in my bag.",
+        "We write with pencils.",
+        "My friends share their crayons."
+      ],
+      "activity": {
+        "type": "sentence_reading",
+        "instruction": "Read each sentence aloud. Pause briefly at the full stop."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L2_005",
+      "language": "en",
+      "level": 2,
+      "levelName": "Intermediate",
+      "title": "Daily Activities",
+      "contentType": "sentences",
+      "description": "Read each complete sentence clearly and at a comfortable pace.",
+      "sentences": [
+        "I wake up early.",
+        "She brushes her teeth.",
+        "We walk to the bus stop.",
+        "He waters the plants every morning.",
+        "They wash their hands before lunch."
+      ],
+      "activity": {
+        "type": "sentence_reading",
+        "instruction": "Read each sentence aloud. Pause briefly at the full stop."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L3_001",
+      "language": "en",
+      "level": 3,
+      "levelName": "Advanced",
+      "title": "The Little Garden",
+      "contentType": "paragraph",
+      "description": "Read the passage aloud, then answer the comprehension questions.",
+      "passage": "Maya has a small garden behind her house. She plants tomato seeds in soft soil. Every morning, she waters the plants. After a few weeks, tiny green leaves appear. Maya is happy to see her garden grow.",
+      "comprehensionQuestions": [
+        {
+          "question": "Where is Maya's garden?",
+          "answer": "Behind her house."
+        },
+        {
+          "question": "What seeds does Maya plant?",
+          "answer": "Tomato seeds."
+        },
+        {
+          "question": "When does she water the plants?",
+          "answer": "Every morning."
+        }
+      ],
+      "activity": {
+        "type": "paragraph_reading",
+        "instruction": "Read the whole passage aloud. Then answer the questions in your own words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L3_002",
+      "language": "en",
+      "level": 3,
+      "levelName": "Advanced",
+      "title": "A Visit to the Library",
+      "contentType": "paragraph",
+      "description": "Read the passage aloud, then answer the comprehension questions.",
+      "passage": "On Saturday, Arun visits the town library with his father. The library is quiet and full of books. Arun chooses a book about space. He reads about the Moon, planets and stars. Before leaving, he returns the book to the librarian's desk.",
+      "comprehensionQuestions": [
+        {
+          "question": "When does Arun visit the library?",
+          "answer": "On Saturday."
+        },
+        {
+          "question": "Who goes with Arun?",
+          "answer": "His father."
+        },
+        {
+          "question": "What is his book about?",
+          "answer": "Space."
+        }
+      ],
+      "activity": {
+        "type": "paragraph_reading",
+        "instruction": "Read the whole passage aloud. Then answer the questions in your own words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L3_003",
+      "language": "en",
+      "level": 3,
+      "levelName": "Advanced",
+      "title": "The Helpful Neighbours",
+      "contentType": "paragraph",
+      "description": "Read the passage aloud, then answer the comprehension questions.",
+      "passage": "One afternoon, heavy rain falls in the village. A strong wind knocks a branch onto the path near an old neighbour's house. Two children notice the branch and tell their parents. The adults move it safely and check that the path is clear. Everyone is glad that the neighbours helped one another.",
+      "comprehensionQuestions": [
+        {
+          "question": "What falls onto the path?",
+          "answer": "A branch."
+        },
+        {
+          "question": "Who tells the parents?",
+          "answer": "Two children."
+        },
+        {
+          "question": "Why do the neighbours help?",
+          "answer": "To clear the path and help one another."
+        }
+      ],
+      "activity": {
+        "type": "paragraph_reading",
+        "instruction": "Read the whole passage aloud. Then answer the questions in your own words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L3_004",
+      "language": "en",
+      "level": 3,
+      "levelName": "Advanced",
+      "title": "The Water Cycle",
+      "contentType": "paragraph",
+      "description": "Read the passage aloud, then answer the comprehension questions.",
+      "passage": "The Sun warms water in rivers, lakes and seas. Some of the water changes into water vapour and rises into the air. High in the sky, the vapour cools and forms tiny drops in clouds. When the drops become heavy, they fall as rain. The rainwater flows back into rivers and lakes.",
+      "comprehensionQuestions": [
+        {
+          "question": "What warms the water?",
+          "answer": "The Sun."
+        },
+        {
+          "question": "What forms when water vapour cools?",
+          "answer": "Tiny drops in clouds."
+        },
+        {
+          "question": "What happens when the drops become heavy?",
+          "answer": "They fall as rain."
+        }
+      ],
+      "activity": {
+        "type": "paragraph_reading",
+        "instruction": "Read the whole passage aloud. Then answer the questions in your own words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    },
+    {
+      "id": "EN_L3_005",
+      "language": "en",
+      "level": 3,
+      "levelName": "Advanced",
+      "title": "The Lost Puppy",
+      "contentType": "paragraph",
+      "description": "Read the passage aloud, then answer the comprehension questions.",
+      "passage": "Nina hears a soft sound near the gate while walking home. She finds a small puppy sitting beside a basket. The puppy has a blue collar, but no one is nearby. Nina asks a shopkeeper for help. Together, they read the phone number on the collar and call the owner. Soon, the happy owner comes to take the puppy home.",
+      "comprehensionQuestions": [
+        {
+          "question": "Where does Nina find the puppy?",
+          "answer": "Near the gate, beside a basket."
+        },
+        {
+          "question": "What colour is the puppy's collar?",
+          "answer": "Blue."
+        },
+        {
+          "question": "How do Nina and the shopkeeper contact the owner?",
+          "answer": "They call the phone number on the collar."
+        }
+      ],
+      "activity": {
+        "type": "paragraph_reading",
+        "instruction": "Read the whole passage aloud. Then answer the questions in your own words."
+      },
+      "source": {
+        "type": "original",
+        "attribution": "Original supplementary content created for ReadWise",
+        "license": "Original ReadWise content"
+      }
+    }
+  ]
+}
