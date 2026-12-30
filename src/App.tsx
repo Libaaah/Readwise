@@ -222,13 +222,11 @@ function AuthVisual() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(65,105,245,.45),transparent_34%),radial-gradient(circle_at_78%_70%,rgba(50,166,106,.28),transparent_30%)]" />
       <div className="relative">
         <div className="mb-16 flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-lg font-extrabold text-primary">RW</div>
+          <img src="/logo.png" alt="Readwise" className="h-28 w-28 rounded-2xl bg-white p-2 object-contain" />
           <div>
-            <div className="text-2xl font-extrabold">READWISE</div>
             <div className="text-sm text-white/70">Read. Practice. Progress.</div>
           </div>
         </div>
-        <Badge>Semester 1 MVP - 30% Scope</Badge>
         <h1 className="mt-4 max-w-xl text-5xl font-extrabold leading-tight tracking-normal">Read Better. Grow Every Day.</h1>
         <p className="mt-5 max-w-lg text-lg leading-8 text-white/75">A focused first-semester prototype for student login, lesson browsing, read-aloud practice, and basic teacher review.</p>
       </div>
@@ -272,7 +270,7 @@ function Login() {
       <AuthVisual />
       <main className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-md space-y-5">
-          <div className="lg:hidden"><div className="mb-8 text-2xl font-extrabold text-navy">READWISE</div></div>
+          <div className="lg:hidden"><img src="/logo.png" alt="Readwise" className="mb-8 h-24 w-24 rounded-2xl bg-white p-2 object-contain" /></div>
           <div>
             <h1 className="text-3xl font-extrabold text-text">Welcome back!</h1>
           </div>
